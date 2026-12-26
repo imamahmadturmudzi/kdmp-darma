@@ -280,3 +280,76 @@ export async function resetPinAnggota(formData: FormData) {
   revalidatePath('/admin/anggota')
 }
 
+'use server'
+
+export async function updateAnggota(formData: FormData) {
+  const supabase = await createClient()
+
+  const id = String(formData.get('id') || '').trim()
+  const nama_lengkap = String(formData.get('nama_lengkap') || '').trim()
+  const nomor_anggota = String(formData.get('nomor_anggota') || '').trim()
+  const no_hp = String(formData.get('no_hp') || '').trim()
+  const alamat = String(formData.get('alamat') || '').trim()
+  const status = String(formData.get('status') || 'aktif') // contoh: aktif | nonaktif | keluar
+
+  if (!id || !nama_lengkap || !nomor_anggota) {
+    return { error: 'ID, nama lengkap, dan nomor anggota wajib diisi.' }
+  }
+
+  const { error } = await supabase
+    .from('profiles')
+    .update({
+      nama_lengkap,
+      nomor_anggota,
+      no_hp: no_hp || null,
+      alamat: alamat || null,
+      status,
+    })
+    .eq('id', id)
+
+  if (error) {
+    return { error: `Gagal memperbarui anggota: ${error.message}` }
+  }
+
+  revalidatePath('/admin/anggota')
+  revalidatePath('/admin')
+  return { success: true }
+}
+
+export async function hapusAnggota(anggotaId: string) {
+  if (!anggotaId) return { error: 'ID anggota tidak valid.' }
+
+  const supabase = await createClient()
+
+  // Cek otorisasi admin_utama
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Sesi login berakhir.' }
+
+  const { data: adminProfile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single()
+
+  if (!adminProfile || adminProfile.role !== 'admin_utama') {
+    return { error: 'Tidak memiliki akses untuk menghapus anggota.' }
+  }
+
+  // Hapus data profil anggota
+  const { error: deleteError } = await supabase
+    .from('profiles')
+    .delete()
+    .eq('id', anggotaId)
+
+  if (deleteError) {
+    return {
+      error: deleteError.code === '23503'
+        ? 'Anggota ini memiliki riwayat simpanan/kehadiran/suara. Nonaktifkan statusnya atau hapus riwayat terkait terlebih dahulu.'
+        : `Gagal menghapus anggota: ${deleteError.message}`,
+    }
+  }
+
+  revalidatePath('/admin/anggota')
+  revalidatePath('/admin')
+  return { success: true }
+}

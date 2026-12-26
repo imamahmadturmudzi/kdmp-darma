@@ -4,6 +4,7 @@ import TambahAnggotaForm from './TambahAnggotaForm'
 import EditAnggotaModal from './EditAnggotaModal'
 import { catatKehadiran, batalKehadiran, ubahRoleAnggota } from './actions'
 import { CheckCircle2, RotateCcw } from 'lucide-react'
+import DeleteAnggotaButton from './DeleteAnggotaButton'
 
 export default async function AdminAnggotaPage() {
   const supabase = await createClient()
@@ -178,6 +179,23 @@ export default async function AdminAnggotaPage() {
                             dusun: a.dusun,
                           }}
                         />
+                      </td>
+                      {/* Kolom Edit, Reset PIN & Hapus */}
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-2">
+                          <EditAnggotaModal
+                            anggota={{
+                              id: a.id,
+                              nomor_anggota: a.nomor_anggota,
+                              nama_lengkap: a.nama_lengkap,
+                              dusun: a.dusun,
+                            }}
+                          />
+                          <DeleteAnggotaButton
+                            anggotaId={a.id}
+                            namaLengkap={a.nama_lengkap}
+                          />
+                        </div>
                       </td>
                     </tr>
                   )
